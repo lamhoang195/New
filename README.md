@@ -9,9 +9,6 @@
 git clone https://github.com/lamhoang195/New.git
 cd New
 
-# Một lần duy nhất: tạo môi trường, bắt buộc Python 3.10
-conda create -y -n new python=3.10
-
 # Đặt đúng một ảnh vào input/ và sửa input/noi-dung.txt, rồi:
 bash run.sh --test     # chỉ làm câu đầu tiên, nên chạy trước
 bash run.sh            # làm toàn bộ nội dung
@@ -19,7 +16,13 @@ bash run.sh            # làm toàn bộ nội dung
 
 Video nằm trong `output/`, nhật ký nằm trong `logs/`.
 
-Lần đầu script tự cài thư viện và tải khoảng 93 GB model, cần 105 GB trống. Hãy chạy trong `tmux` để mất kết nối SSH cũng không bị dừng. Nếu bị ngắt giữa chừng, chạy lại đúng lệnh cũ: phần đã tải và các đoạn video đã xong được giữ lại.
+Lần đầu script tự cài thư viện và tải khoảng 93 GB model, cần 105 GB trống. Nếu bị ngắt giữa chừng, chạy lại đúng lệnh cũ: phần đã tải và các đoạn video đã xong được giữ lại.
+
+`run.sh` tự mở tmux, tự bật môi trường conda `new` và tự tạo môi trường này nếu chưa có. Conda phải được cài sẵn, ví dụ `miniforge3` nằm cạnh thư mục dự án.
+
+- Mất kết nối SSH: việc vẫn chạy. Đăng nhập lại, gõ `bash run.sh` để xem tiếp.
+- Rời màn hình mà không dừng việc: bấm `Ctrl+B` rồi `D`. Dừng hẳn: `Ctrl+C`.
+- Không muốn dùng tmux: `NO_TMUX=1 bash run.sh`
 
 Dùng file khác: `bash run.sh bai-viet.txt anh.jpg`
 
