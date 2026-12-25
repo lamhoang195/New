@@ -1,6 +1,5 @@
 """Tải mã nguồn InfiniteTalk và các model ở phiên bản cố định. Chạy lại sẽ tải tiếp phần thiếu."""
 import io
-import os
 import shutil
 import sys
 import tarfile
@@ -56,14 +55,9 @@ def fetch_models(folder):
     free = shutil.disk_usage(folder).free / 1e9
     if free < need:
         sys.exit(f"LỖI: cần khoảng {need:.0f} GB trống tại {folder} nhưng chỉ còn {free:.0f} GB. "
-                 "Có thể đổi MODELS_DIR trong config.env sang ổ đĩa khác.")
+                 "Có thể đổi LOCAL_MODELS_DIR trong config.env sang ổ đĩa khác.")
     for (repo, revision, name, patterns, size), mark in missing:
         print(f"Tải {repo} (khoảng {size} GB)...", flush=True)
         snapshot_download(repo, revision=revision, local_dir=folder / name,
                           allow_patterns=patterns, max_workers=4)
         mark.touch()
-
-
-if __name__ == "__main__":
-    fetch_source(Path(os.environ["INFINITETALK_DIR"]))
-    fetch_models(Path(os.environ["MODELS_DIR"]))

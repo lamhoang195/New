@@ -89,13 +89,14 @@ def audio_embedding(wav_path, extractor, encoder):
     return torch.stack(output.hidden_states[1:], dim=1).squeeze(0).transpose(0, 1).contiguous()
 
 
-def write_video(frames, path):
-    """frames: [3, T, H, W] trong khoảng [-1, 1] -> MP4 không tiếng, gần như không mất nét."""
+def write_video(frames, wav, path):
+    """frames: [3, T, H, W] trong khoảng [-1, 1], ghép với tiếng -> MKV, gần như không mất nét."""
     _, _, height, width = frames.shape
-    tmp = path.with_suffix(".tmp.mp4")
+    tmp = path.with_suffix(".tmp.mkv")
     process = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
-         "-s", f"{width}x{height}", "-r", str(FPS), "-i", "-", "-c:v", "libx264",
+         "-s", f"{width}x{height}", "-r", str(FPS), "-i", "-", "-i", wav,
+         "-c:a", "copy", "-c:v", "libx264",
          "-crf", "12", "-preset", "fast", "-pix_fmt", "yuv420p", str(tmp)], stdin=subprocess.PIPE)
     for i in range(frames.shape[1]):
         frame = ((frames[:, i] + 1) * 127.5).round().clamp(0, 255).byte()
@@ -182,7 +183,7 @@ def main():
             share = 0
             torch.cuda.empty_cache()
             video = generate(offload=True)
-        write_video(video[:, :len(embedding)], Path(item["video"]))
+        write_video(video[:, :len(embedding)], item["wav"], Path(item["video"]))
         embedding_path.unlink()
         print(f"{tag} xong đoạn {item['number']} ({len(embedding) / FPS:.1f} giây video, "
               f"tạo mất {(time.time() - started) / 60:.1f} phút, "

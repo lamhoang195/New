@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plan module tạo video chạy trên server riêng</title>
+<title>Plan module tạo video qua API</title>
 <style>
   :root {
     --bg: #f3f5f7; --surface: #ffffff; --ink: #15212c; --muted: #536372;
@@ -66,13 +66,6 @@
   thead th { font-size: .9rem; color: var(--muted); font-weight: 600; }
   tr.best td { background: var(--accent-soft); }
 
-  .gap { margin-top: var(--s3) !important; }
-  .gpus th, .gpus td { text-align: center; border-right: 1px solid var(--line); padding: 12px 8px; }
-  .gpus th:first-child { text-align: left; padding-left: var(--s2); white-space: nowrap; color: var(--ink); }
-  .gpus th:last-child, .gpus td:last-child { border-right: 0; }
-  .gpus td { color: var(--muted); }
-  .gpus .busy { background: var(--line); color: var(--ink); }
-  .gpus .use { background: var(--accent); color: var(--surface); font-weight: 700; }
 
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
   ul.plain { margin: 0; padding-left: 1.2rem; }
@@ -97,10 +90,11 @@
 <main>
 
 <header>
-  <h1>Plan module tạo video chạy trên server riêng</h1>
-  <p class="lead">Đưa vào nội dung và một ảnh chân dung, module tự trả về video người trong ảnh đọc nội dung đó, có cử động miệng, mắt, đầu, thân và tay. Ảnh và giọng không rời khỏi server.</p>
+  <h1>Plan module tạo video qua API</h1>
+  <p class="lead">Đưa vào nội dung và một ảnh chân dung, module tự trả về video người trong ảnh đọc nội dung đó, có cử động miệng, mắt, đầu, thân và tay.</p>
   <div class="pick">
-    <p><b>Đề xuất:</b> VieNeu-TTS tạo giọng trên CPU, InfiniteTalk tạo video trên <b>1 GPU</b> A100 (40 GB hoặc 80 GB). Chỉ dùng GPU thứ hai khi cần nhanh hơn, và không bao giờ dùng quá 2.</p>
+    <p><b>Đề xuất:</b> VieNeu tạo giọng miễn phí trên máy, HeyGen Avatar 6 tạo hình 2K. Không cần GPU, trả tiền theo số giây video.</p>
+    <p><b>Đánh đổi:</b> ảnh và file giọng đọc được gửi tới HeyGen, không còn nằm riêng trên server.</p>
   </div>
 </header>
 
@@ -142,81 +136,67 @@
     <li><span class="num">1</span><div><h3>Miệng</h3><p>Model khớp khẩu hình theo giọng đọc.</p></div></li>
     <li><span class="num">2</span><div><h3>Mắt và nét mặt</h3><p>Model tự tạo chớp mắt, ánh nhìn, biểu cảm.</p></div></li>
     <li><span class="num">3</span><div><h3>Đầu và thân</h3><p>Gật nhẹ, nghiêng nhẹ theo nhịp nói.</p></div></li>
-    <li><span class="num">4</span><div><h3>Tay</h3><p>Theo mô tả cử chỉ cài sẵn. Đây là phần khó nhất, cần thử sớm.</p></div></li>
+    <li><span class="num">4</span><div><h3>Tay</h3><p>Theo mô tả cử chỉ cài sẵn. Đây là phần dễ sai nhất, nhất là khi đếm bằng ngón tay.</p></div></li>
   </ol>
 </section>
 
 <section>
   <h2>Module tự làm gì</h2>
   <ol class="steps">
-    <li><span class="n">1</span><b>Kiểm tra đầu vào</b><span>Nội dung không trống, ảnh đọc được và đủ lớn. Cảnh báo khi không thấy mặt, có nhiều mặt hoặc có thể không thấy tay. <b>0 GPU.</b></span></li>
-    <li><span class="n">2</span><b>Tạo giọng đọc</b><span>VieNeu-TTS đọc nguyên văn nội dung, cắt thành các đoạn dưới 40 giây tại chỗ ngắt câu. <b>0 GPU,</b> chạy bằng CPU.</span></li>
-    <li><span class="n">3</span><b>Xin GPU</b><span>Tìm đúng số GPU trống cần dùng và giữ chỗ. Chưa đủ thì xếp hàng chờ.</span></li>
-    <li><span class="n">4</span><b>Tạo video</b><span>InfiniteTalk tạo từng đoạn từ ảnh gốc, giọng và mô tả cử chỉ. <b>1 GPU,</b> xong thì trả GPU ngay.</span></li>
-    <li><span class="n">5</span><b>Hoàn thiện</b><span>FFmpeg nối các đoạn, gắn nhãn "Nội dung tạo bởi AI", xuất MP4. <b>0 GPU.</b></span></li>
+    <li><span class="n">1</span><b>Kiểm tra đầu vào</b><span>Nội dung không trống, ảnh đọc được và đủ lớn. Xóa thông tin ẩn trong ảnh, như vị trí chụp.</span></li>
+    <li><span class="n">2</span><b>Tạo giọng đọc</b><span>VieNeu đọc nguyên văn bằng CPU. Có thể nghe duyệt giọng trước khi trả tiền cho phần hình.</span></li>
+    <li><span class="n">3</span><b>Báo giá</b><span>Hỏi HeyGen giá của đúng video này và dừng nếu vượt mức đã đặt.</span></li>
+    <li><span class="n">4</span><b>Tạo video</b><span>HeyGen Avatar 6 tạo hình từ ảnh, giọng và mô tả cử chỉ. Bị ngắt thì chạy lại để lấy tiếp, không trả tiền lần hai.</span></li>
+    <li><span class="n">5</span><b>Hoàn thiện</b><span>Cân bằng âm lượng, gắn nhãn "Nội dung tạo bởi AI", xuất MP4.</span></li>
   </ol>
-  <p class="note">Chia đoạn vì InfiniteTalk mặc định tối đa 40 giây mỗi lần chạy, và màu dễ lệch khi tạo quá 1 phút từ một ảnh.</p>
+  <p class="note">Mỗi video dài tối đa 8 phút. Nội dung dài hơn được chia ra rồi nối lại.</p>
 </section>
 
 <section>
-  <h2>Cấp phát GPU</h2>
-  <div class="scroll">
-    <table class="gpus">
-      <thead><tr><th>GPU</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr></thead>
-      <tbody>
-        <tr><th>Hiện tại</th><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td>Trống</td></tr>
-        <tr><th>Việc cần 1 GPU</th><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="use">Dùng</td></tr>
-        <tr><th>Cho phép 2 GPU</th><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="use">Dùng</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <p class="note">Node A100 40 GB, ngày 25/12/2026. GPU 0–5 còn VRAM nhưng đang chạy việc của người khác nên không dùng chung. GPU 7 đang báo 58 lỗi ECC, cần quản trị server kiểm tra.</p>
-  <ul class="plain gap">
-    <li><b>Tự vừa với card:</b> model chiếm khoảng 35 GB. Card 80 GB chứa hết; card 40 GB giữ một phần model ở RAM, chậm hơn nhưng không giảm chất lượng.</li>
-    <li><b>Khai báo trước:</b> mỗi việc ghi rõ cần 1 hay 2 GPU, mặc định là 1. Toàn module bị giới hạn tối đa 2.</li>
-    <li><b>Chỉ lấy GPU thật sự trống:</b> không có tiến trình nào và VRAM đang dùng dưới 1 GB. Kiểm tra lại ngay trước khi chạy vì server có người dùng chung.</li>
-    <li><b>Giữ chỗ:</b> mỗi GPU có một file khóa, để hai việc của module không lấy trùng.</li>
-    <li><b>Che các GPU còn lại:</b> tiến trình chỉ nhìn thấy GPU được cấp nên không thể lan sang GPU khác.</li>
-    <li><b>Trả ngay:</b> hết hàng đợi thì tắt tiến trình để giải phóng VRAM. Còn việc thì giữ model để khỏi nạp lại.</li>
-  </ul>
-  <pre class="gap"><code># Cần 1 GPU, module chọn được GPU 7
-CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=7 \
-  python generate_infinitetalk.py --size infinitetalk-720 ...
-
-# Khi có từ 2 GPU trống: 2 đoạn chạy song song, mỗi đoạn 1 GPU
-CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 python generate_infinitetalk.py ... &amp;
-CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=1 python generate_infinitetalk.py ... &amp;</code></pre>
-  <p class="note"><code>PCI_BUS_ID</code> giúp số GPU trong chương trình khớp với số trong <code>nvidia-smi</code>. Chạy song song từng đoạn đơn giản hơn chia một đoạn cho nhiều GPU, vì các GPU không phải trao đổi dữ liệu với nhau.</p>
-</section>
-
-<section>
-  <h2>Chọn model</h2>
+  <h2>Chi phí</h2>
   <div class="scroll">
     <table>
-      <thead><tr><th>Model</th><th>GPU</th><th>Điểm mạnh</th><th>Điểm cần thử</th></tr></thead>
+      <thead><tr><th>Khoản</th><th>Đơn giá</th><th>Video 1 phút</th></tr></thead>
       <tbody>
-        <tr class="best"><td><b>InfiniteTalk</b><br>Dùng trước, Apache 2.0</td><td><b>1</b></td><td>Có lệnh chạy 1 GPU, 480p và 720p. Đồng bộ môi, đầu, thân, nét mặt. Có chế độ 4 bước để chạy nhanh.</td><td>Khẩu hình tiếng Việt và cử động tay theo mô tả.</td></tr>
-        <tr><td><b>LongCat-Video-Avatar 1.6</b><br>Dự phòng, MIT</td><td><b>2</b></td><td>Mới hơn (11/2026), chạy 8 bước, 480p và 720p, mô tả được hành động, hỗ trợ video dài.</td><td>Tài liệu chỉ có lệnh cho 2 GPU, chưa rõ chạy được trên 1.</td></tr>
-        <tr><td><b>EchoMimicV3 Flash</b><br>Bản nhẹ, Apache 2.0</td><td><b>1</b></td><td>Chỉ cần 12 GB VRAM, 8 bước.</td><td>Tối đa 768×768, model nhỏ hơn nhiều (1.3B).</td></tr>
+        <tr class="best"><td><b>Hình 2K</b><br>Avatar 6</td><td>0,145 USD/giây</td><td>8,70 USD</td></tr>
+        <tr><td><b>Hình 1080p</b><br>Avatar 6</td><td>0,10 USD/giây</td><td>6,00 USD</td></tr>
+        <tr><td><b>Giọng đọc</b><br>VieNeu</td><td>Miễn phí</td><td>0 USD</td></tr>
       </tbody>
     </table>
   </div>
-  <p class="note"><b>Giọng đọc:</b> VieNeu-TTS v3 Turbo, Apache 2.0, có 25 giọng sẵn, âm thanh 48 kHz, tác giả cho phép dùng thương mại.</p>
+  <p class="note">Giá hình lấy từ các đại lý bán lại, vì HeyGen chỉ hiện giá sau khi đăng nhập. Module in giá thật của tài khoản trước mỗi lần tạo.</p>
+</section>
+
+<section>
+  <h2>Chọn dịch vụ</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Dịch vụ</th><th>Điểm do HeyGen công bố</th><th>Điểm mạnh</th><th>Hạn chế</th></tr></thead>
+      <tbody>
+        <tr class="best"><td><b>HeyGen Avatar 6</b><br>Chọn dùng</td><td><b>4,00</b>/5</td><td>Đứng đầu cuộc bỏ phiếu ẩn danh của New Measure. Hình 2K, mô tả được cử chỉ, tạo liền mạch video dài.</td><td>Đôi khi đếm sai số ngón tay.</td></tr>
+        <tr><td><b>VEED Fabric 1.0</b></td><td>3,68/5</td><td>Dùng được qua fal.ai.</td><td>Tối đa 720p.</td></tr>
+        <tr><td><b>OmniHuman v2</b></td><td>3,32/5</td><td>Hợp với ảnh toàn thân hoặc nhiều người.</td><td>Điểm khẩu hình thấp hơn: 3,44 so với 4,12.</td></tr>
+        <tr><td><b>Kling AI Avatar</b></td><td>Không có trong bảng</td><td>Đứng đầu bài thử của Clipia. Bài này chưa có Avatar 6, và Clipia có bán Kling.</td><td>Chưa có bài so trực tiếp với Avatar 6.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note">Bảng điểm chấm video tạo từ một ảnh, do chính HeyGen tổ chức nên có thể thiên vị. Cuộc bỏ phiếu của New Measure tạo người dẫn từ video quay sẵn, clip dưới 35 giây. Chưa có nguồn nào thử tiếng Việt.</p>
+  <p class="note"><b>Giọng đọc:</b> dùng VieNeu trước vì miễn phí, làm riêng cho tiếng Việt và chạy được trên máy. Nếu nghe chưa đủ tự nhiên thì đổi sang ElevenLabs v4 trong cấu hình. Chưa có bài so sánh độc lập giữa hai bên.</p>
 </section>
 
 <section>
   <h2>Cách gọi module</h2>
-  <pre><code>POST /videos          content, portrait    →  id
-GET  /videos/{id}     status, video_url    →  chờ GPU | đang tạo | xong | lỗi</code></pre>
+  <pre><code>run --voice-only      nghe thử giọng đọc, chưa tạo video
+run --test            video thử khoảng 8 giây
+run bai.txt anh.jpg   video đầy đủ</code></pre>
 </section>
 
 <section>
   <h2>Các giai đoạn triển khai</h2>
   <ol class="steps">
-    <li><span class="n">1</span><b>Chuẩn bị server</b><span>Kiểm tra dung lượng đĩa, tạo môi trường conda <code>new</code> (Python 3.10), chạy <code>bash run.sh --test</code>. <b>Đạt khi:</b> chạy được ví dụ mẫu trên đúng 1 GPU.</span></li>
-    <li><span class="n">2</span><b>Thử chất lượng</b><span>Tạo video 30 giây từ ảnh của bạn, so bản 4 bước với 40 bước, ghi lại thời gian và VRAM. <b>Đạt khi:</b> khẩu hình khớp, tay không méo, mặt vẫn giống. Không đạt thì thử LongCat với 2 GPU.</span></li>
-    <li><span class="n">3</span><b>Làm module</b><span>Ghép năm bước, bộ cấp GPU, hàng đợi và API. <b>Đạt khi:</b> đưa nội dung và ảnh vào là có MP4, <code>nvidia-smi</code> cho thấy chỉ đúng số GPU đã khai báo được dùng.</span></li>
-    <li><span class="n">4</span><b>Gắn vào web</b><span>Trang tin gọi API và hiển thị video. <b>Đạt khi:</b> tạo được video cho một bài thật.</span></li>
+    <li><span class="n">1</span><b>Mở tài khoản</b><span>Nạp ví API HeyGen, điền khóa vào <code>.env</code>. <b>Đạt khi:</b> <code>run --test</code> in được giá HeyGen báo.</span></li>
+    <li><span class="n">2</span><b>Thử chất lượng</b><span>Duyệt giọng bằng <code>--voice-only</code>, rồi tạo video thử 8 giây từ ảnh thật. <b>Đạt khi:</b> khẩu hình tiếng Việt khớp, tay không méo, mặt vẫn giống.</span></li>
+    <li><span class="n">3</span><b>Gắn vào web</b><span>Trang tin gọi module và hiển thị video. <b>Đạt khi:</b> tạo được video cho một bài thật.</span></li>
   </ol>
 </section>
 
@@ -226,16 +206,15 @@ GET  /videos/{id}     status, video_url    →  chờ GPU | đang tạo | xong |
     <ul class="plain">
       <li><b>Nhãn AI:</b> luôn gắn tự động. Luật Trí tuệ nhân tạo (134/2025/QH15) có hiệu lực từ 1/3/2026; cần đối chiếu văn bản gốc.</li>
       <li><b>Quyền dùng ảnh:</b> chỉ nhận ảnh của người đã đồng ý, chỉ tài khoản được cấp quyền mới gọi được module.</li>
-      <li><b>Dùng chung server:</b> không động vào tiến trình của người khác.</li>
+      <li><b>Khóa API:</b> chỉ đặt trong <code>.env</code>, không đưa lên git hay lên trang web.</li>
     </ul>
   </div>
   <div>
     <h2>Cần chốt</h2>
     <ul class="plain">
-      <li>Bạn được phép dùng những GPU nào, có khung giờ không?</li>
-      <li>Server còn bao nhiêu dung lượng đĩa, có tải được từ Hugging Face không?</li>
-      <li>Trang web có gọi được tới server này không?</li>
-      <li>Mỗi ngày cần bao nhiêu video?</li>
+      <li>Công ty có cho phép gửi ảnh và nội dung tới dịch vụ nước ngoài không?</li>
+      <li>Mỗi ngày cần bao nhiêu video, dài bao nhiêu, ngân sách mỗi tháng?</li>
+      <li>Dùng giọng có sẵn hay bản sao giọng của người dẫn?</li>
     </ul>
   </div>
 </section>
@@ -243,9 +222,9 @@ GET  /videos/{id}     status, video_url    →  chờ GPU | đang tạo | xong |
 <footer>
   Nguồn tham khảo, tra ngày 25/12/2026:
   <ul>
-    <li><a href="https://github.com/MeiGen-AI/InfiniteTalk">InfiniteTalk</a>, <a href="https://huggingface.co/meituan-longcat/LongCat-Video-Avatar-1.6">LongCat-Video-Avatar 1.6</a>, <a href="https://github.com/antgroup/echomimic_v3">EchoMimicV3</a></li>
-    <li><a href="https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo">VieNeu-TTS v3 Turbo</a></li>
-    <li><a href="https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/environment-variables.html">NVIDIA: biến môi trường CUDA</a></li>
+    <li><a href="https://developers.heygen.com/docs/models/avatar-6">HeyGen: tài liệu Avatar 6</a>, <a href="https://www.heygen.com/research/avatar-6-model">báo cáo kỹ thuật và bảng điểm</a></li>
+    <li><a href="https://newmeasure.ai/avatar-arena">New Measure: bỏ phiếu ẩn danh</a>, <a href="https://clipia.ai/en/blog/best-lip-sync-ai">Clipia: thử 6 model</a>, <a href="https://blog.segmind.com/heygen-avatar-6-guide-real-api-tests-costs-and-gotchas/">Segmind: thử API Avatar 6</a></li>
+    <li><a href="https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo">VieNeu-TTS v3 Turbo</a>, <a href="https://elevenlabs.io/docs/overview/capabilities/text-to-speech/eleven-v4">ElevenLabs v4</a>, <a href="https://elevenlabs.io/pricing/api">giá API ElevenLabs</a>, <a href="https://openrouter.ai/heygen/heygen-avatar-6">giá Avatar 6 tại OpenRouter</a></li>
     <li><a href="https://baolamdong.vn/luat-tri-tue-nhan-tao-2025-bat-buoc-gan-nhan-noi-dung-do-ai-tao-ra-tu-thang-32026-427428.html">Báo Lâm Đồng: gắn nhãn nội dung AI từ tháng 3/2026</a></li>
   </ul>
 </footer>

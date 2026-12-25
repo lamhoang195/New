@@ -1,0 +1,5 @@
+{
+  "playwright": "D:/Content/frontend",
+  "whisper_python": "D:/Content/backend/.venv/Scripts/python.exe",
+  "whisper_model": "mobiuslabsgmbh/faster-whisper-large-v3-turbo"
+}

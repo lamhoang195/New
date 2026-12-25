@@ -1,3 +1,4 @@
-# Script chạy trên Linux nên phải giữ xuống dòng kiểu LF
+# Script Linux phải giữ xuống dòng LF, file .bat phải là CRLF
 * text=auto eol=lf
+*.bat text eol=crlf
 *.png binary

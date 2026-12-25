@@ -1,0 +1,43 @@
+{
+  "tieu_de": "Mật khẩu của bạn mạnh cỡ nào?",
+  "phu_de": "Giải thích trong nửa phút",
+  "giong": "Mai Anh",
+  "cao_do": 1.09,
+  "nguoi": { "ao": "xanh", "toc": "nau" },
+  "canh": [
+    {
+      "loi": ["Mật khẩu tám ký tự nghe có vẻ an toàn.", "Nhưng máy tính thử nhanh hơn bạn nghĩ."],
+      "bang": { "loai": "chu", "muc": [
+        { "chu": "matkhau1", "co": "lon", "khi": "mật khẩu", "chi": true },
+        { "chu": "Có thật sự an toàn?", "co": "vua", "mau": "cam", "khi": "nhưng" }
+      ] }
+    },
+    {
+      "buoc": "cách dò",
+      "loi": ["Kẻ gian thường đi ba bước: thử mật khẩu phổ biến, ghép thêm số, rồi thử mọi tổ hợp."],
+      "bang": { "loai": "the", "mui_ten": true, "muc": [
+        { "chu": "Phổ biến", "phu": "123456, matkhau", "khi": "kẻ gian", "chi": true },
+        { "chu": "Ghép số", "phu": "thêm năm sinh, dấu !", "khi": "ghép", "chi": true },
+        { "chu": "Mọi tổ hợp", "phu": "lần lượt từng ký tự", "khi": "rồi thử", "chi": true }
+      ] }
+    },
+    {
+      "buoc": "độ dài",
+      "loi": ["Thêm ký tự thì số khả năng tăng vọt.", "Mười sáu chữ thường có hơn {75 bit|bảy mươi lăm bít}, gấp đôi mật khẩu tám chữ."],
+      "bang": { "loai": "cot", "don_vi": " bit", "ghi_chu": "chữ thường ngẫu nhiên, 26 khả năng mỗi ký tự", "muc": [
+        { "ten": "8 ký tự", "so": 37.6 },
+        { "ten": "12 ký tự", "so": 56.4 },
+        { "ten": "16 ký tự", "so": 75.2, "khi": "mười sáu", "chi": true }
+      ] }
+    },
+    {
+      "buoc": "nên làm",
+      "loi": ["Vậy nên hãy đặt mật khẩu dài, mỗi nơi một khác, và bật xác thực hai lớp."],
+      "bang": { "loai": "danh_sach", "muc": [
+        { "chu": "Dài từ 16 ký tự", "khi": "dài", "chi": true },
+        { "chu": "Mỗi nơi một mật khẩu", "phu": "dùng trình quản lý mật khẩu", "khi": "mỗi nơi", "chi": true },
+        { "chu": "Bật xác thực hai lớp", "khi": "bật", "chi": true }
+      ] }
+    }
+  ]
+}

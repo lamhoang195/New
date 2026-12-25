@@ -1,9 +1,16 @@
-# Dữ liệu cá nhân và file sinh ra: không bao giờ đưa lên git
+# Khóa API: không bao giờ đưa lên git
+.env
+
+# Dữ liệu cá nhân và file sinh ra
 input/*
 !input/noi-dung.txt
 output/
 work/
+.venv/
+__pycache__/
+
+# Do run-local.sh tạo ra; models/ khoảng 93 GB
 logs/
 models/
 third_party/
-__pycache__/
+miniforge3/
