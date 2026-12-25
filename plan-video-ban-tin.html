@@ -100,7 +100,7 @@
   <h1>Plan module tạo video chạy trên server riêng</h1>
   <p class="lead">Đưa vào nội dung và một ảnh chân dung, module tự trả về video người trong ảnh đọc nội dung đó, có cử động miệng, mắt, đầu, thân và tay. Ảnh và giọng không rời khỏi server.</p>
   <div class="pick">
-    <p><b>Đề xuất:</b> VieNeu-TTS tạo giọng trên CPU, InfiniteTalk tạo video trên <b>1 GPU</b> A100 80 GB. Chỉ dùng GPU thứ hai khi cần nhanh hơn hoặc khi model bắt buộc. Không bao giờ chiếm cả 4 GPU đang trống.</p>
+    <p><b>Đề xuất:</b> VieNeu-TTS tạo giọng trên CPU, InfiniteTalk tạo video trên <b>1 GPU</b> A100 (40 GB hoặc 80 GB). Chỉ dùng GPU thứ hai khi cần nhanh hơn, và không bao giờ dùng quá 2.</p>
   </div>
 </header>
 
@@ -164,24 +164,26 @@
     <table class="gpus">
       <thead><tr><th>GPU</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr></thead>
       <tbody>
-        <tr><th>Hiện tại</th><td>Trống</td><td>Trống</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td>Trống</td><td>Trống</td></tr>
-        <tr><th>Việc cần 1 GPU</th><td class="use">Dùng</td><td>Trống</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td>Trống</td><td>Trống</td></tr>
-        <tr><th>Việc cần 2 GPU</th><td class="use">Dùng</td><td class="use">Dùng</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td>Trống</td><td>Trống</td></tr>
+        <tr><th>Hiện tại</th><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td>Trống</td></tr>
+        <tr><th>Việc cần 1 GPU</th><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="use">Dùng</td></tr>
+        <tr><th>Cho phép 2 GPU</th><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="use">Dùng</td></tr>
       </tbody>
     </table>
   </div>
+  <p class="note">Node A100 40 GB, ngày 25/12/2026. GPU 0–5 còn VRAM nhưng đang chạy việc của người khác nên không dùng chung. GPU 7 đang báo 58 lỗi ECC, cần quản trị server kiểm tra.</p>
   <ul class="plain gap">
+    <li><b>Tự vừa với card:</b> model chiếm khoảng 35 GB. Card 80 GB chứa hết; card 40 GB giữ một phần model ở RAM, chậm hơn nhưng không giảm chất lượng.</li>
     <li><b>Khai báo trước:</b> mỗi việc ghi rõ cần 1 hay 2 GPU, mặc định là 1. Toàn module bị giới hạn tối đa 2.</li>
     <li><b>Chỉ lấy GPU thật sự trống:</b> không có tiến trình nào và VRAM đang dùng dưới 1 GB. Kiểm tra lại ngay trước khi chạy vì server có người dùng chung.</li>
     <li><b>Giữ chỗ:</b> mỗi GPU có một file khóa, để hai việc của module không lấy trùng.</li>
     <li><b>Che các GPU còn lại:</b> tiến trình chỉ nhìn thấy GPU được cấp nên không thể lan sang GPU khác.</li>
     <li><b>Trả ngay:</b> hết hàng đợi thì tắt tiến trình để giải phóng VRAM. Còn việc thì giữ model để khỏi nạp lại.</li>
   </ul>
-  <pre class="gap"><code># Cần 1 GPU, module chọn được GPU 0
-CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 \
+  <pre class="gap"><code># Cần 1 GPU, module chọn được GPU 7
+CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=7 \
   python generate_infinitetalk.py --size infinitetalk-720 ...
 
-# Cần nhanh hơn: 2 đoạn chạy song song, mỗi đoạn 1 GPU
+# Khi có từ 2 GPU trống: 2 đoạn chạy song song, mỗi đoạn 1 GPU
 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 python generate_infinitetalk.py ... &amp;
 CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=1 python generate_infinitetalk.py ... &amp;</code></pre>
   <p class="note"><code>PCI_BUS_ID</code> giúp số GPU trong chương trình khớp với số trong <code>nvidia-smi</code>. Chạy song song từng đoạn đơn giản hơn chia một đoạn cho nhiều GPU, vì các GPU không phải trao đổi dữ liệu với nhau.</p>

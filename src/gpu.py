@@ -23,8 +23,12 @@ def _smi(*args):
 
 
 def free_gpus(allowed=()):
-    """Danh sách (số thứ tự, uuid) của GPU không có tiến trình nào và gần như không tốn VRAM."""
+    """Danh sách (số thứ tự, uuid) của GPU không có tiến trình nào và gần như không tốn VRAM.
+
+    GPU đang báo lỗi bộ nhớ (ECC) được xếp cuối, chỉ dùng khi không còn GPU nào khác.
+    """
     busy = {row[0] for row in _smi("--query-compute-apps=gpu_uuid,pid")}
+    errors = ecc_errors()
     free = []
     for index, uuid, used, util in _smi("--query-gpu=index,uuid,memory.used,utilization.gpu"):
         if allowed and int(index) not in allowed:
@@ -34,7 +38,13 @@ def free_gpus(allowed=()):
         percent = int(util) if util.isdigit() else FREE_UTIL_PERCENT
         if uuid not in busy and used_mb < FREE_MEMORY_MB and percent < FREE_UTIL_PERCENT:
             free.append((int(index), uuid))
-    return free
+    return sorted(free, key=lambda g: (errors.get(g[1], 0) > 0, g[0]))
+
+
+def ecc_errors():
+    """{uuid: số lỗi ECC không sửa được kể từ lần nạp driver gần nhất}"""
+    rows = _smi("--query-gpu=uuid,ecc.errors.uncorrected.volatile.total")
+    return {uuid: int(count) if count.isdigit() else 0 for uuid, count in rows}
 
 
 def _lock_dir():
@@ -78,6 +88,11 @@ def acquire(want, allowed=(), poll_seconds=30):
                     print("Chưa có GPU trống, đang xếp hàng chờ...", flush=True)
                     waiting = True
                 time.sleep(poll_seconds)
+        errors = ecc_errors()
+        for index, uuid, _ in held:
+            if errors.get(uuid):
+                print(f"CẢNH BÁO: GPU {index} đang báo {errors[uuid]} lỗi ECC không sửa được, việc có thể "
+                      "bị ngắt giữa chừng. Nên báo quản trị server kiểm tra GPU này.", flush=True)
         yield [(index, uuid) for index, uuid, _ in held]
     finally:
         for _, _, lock in held:
@@ -85,5 +100,7 @@ def acquire(want, allowed=(), poll_seconds=30):
 
 
 if __name__ == "__main__":
-    print("GPU đang trống:", ", ".join(str(i) for i, _ in free_gpus()) or "không có")
+    bad = ecc_errors()
+    print("GPU đang trống:", ", ".join(
+        f"{i} (có {bad[u]} lỗi ECC)" if bad.get(u) else str(i) for i, u in free_gpus()) or "không có")
     sys.exit(0)

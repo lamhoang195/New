@@ -40,6 +40,8 @@ Dùng file khác: `bash run.sh bai-viet.txt anh.jpg`
 - Không bao giờ dùng quá 2 GPU. Không có GPU trống thì chờ.
 - `ALLOWED_GPUS="0 1 6 7"` trong `config.env` giới hạn các GPU được phép chọn.
 - Xem GPU đang trống: `python src/gpu.py`
+- Chạy được trên card 40 GB và 80 GB. Model chiếm khoảng 35 GB; với card 40 GB, module tự giữ một phần model ở RAM. Cách này chậm hơn nhưng không giảm chất lượng.
+- GPU báo lỗi bộ nhớ (ECC) chỉ được dùng khi không còn GPU nào khác, kèm cảnh báo. Kiểm tra bằng `nvidia-smi -q -i 7 -d ECC,ROW_REMAPPER`.
 
 ## Cấu hình
 

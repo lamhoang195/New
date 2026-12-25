@@ -12,6 +12,7 @@ from types import SimpleNamespace
 
 FPS = 25
 CLIP_FRAMES = 81
+WORKING_GB = {"480": 14, "720": 22}  # VRAM chừa cho tính toán, phần còn lại chứa model (35 GB)
 
 # (số bước, hệ số văn bản, hệ số âm thanh, shift 480p, shift 720p)
 PRESETS = {
@@ -33,6 +34,39 @@ class CachedText:
 
     def __call__(self, texts, device):
         return [self.cache[t] for t in texts]
+
+
+def skip_unused_attention_map():
+    """Bỏ bản đồ attention phân biệt nhiều người nói.
+
+    InfiniteTalk luôn tính bản đồ này nhưng chỉ dùng khi có từ hai người. Với một người,
+    bỏ đi không đổi kết quả mà đỡ được nhiều VRAM (khoảng 30 GB ở 720p).
+    """
+    from wan.modules import multitalk_model
+    multitalk_model.get_attn_map_with_target = lambda *_, **__: None
+
+
+def keep_in_vram(pipeline, params):
+    """Giữ tối đa `params` tham số của model trên GPU, phần còn lại nằm ở RAM và nạp khi cần."""
+    if not pipeline.vram_management:
+        pipeline.model.cpu()
+        pipeline.vram_management = True
+        pipeline.enable_vram_management(num_persistent_param_in_dit=params)
+        return
+    for module in pipeline.model.modules():  # đã bật từ trước: chuyển hết về RAM
+        if hasattr(module, "onload_device"):
+            module.offload()
+            module.onload_device = "cpu"
+
+
+def fit_to_gpu(pipeline, size, total_bytes):
+    """Chọn lượng model giữ trên GPU theo VRAM của card. Trả về tỷ lệ được giữ (0 đến 1)."""
+    total_params = sum(p.numel() for p in pipeline.model.parameters())
+    room = int((total_bytes / 2**30 - WORKING_GB[size]) * 2**30 / 2)  # bf16: 2 byte mỗi tham số
+    if room >= total_params:
+        return 1.0
+    keep_in_vram(pipeline, max(room, 0))
+    return max(room, 0) / total_params
 
 
 def audio_embedding(wav_path, extractor, encoder):
@@ -87,6 +121,7 @@ def load_pipeline(job):
     pipeline.text_encoder = CachedText(
         pipeline.text_encoder, [job["prompt"], pipeline.sample_neg_prompt], pipeline.device)
     torch.cuda.empty_cache()
+    skip_unused_attention_map()
     return pipeline
 
 
@@ -110,6 +145,10 @@ def main():
     encoder = Wav2Vec2Model.from_pretrained(
         wav2vec, local_files_only=True, attn_implementation="eager").eval()
     pipeline = load_pipeline(job)
+    share = fit_to_gpu(pipeline, job["size"], torch.cuda.get_device_properties(0).total_memory)
+    if share < 1:
+        print(f"{tag} VRAM không chứa hết model: giữ {share:.0%} trên GPU, phần còn lại ở RAM "
+              "(chậm hơn, không giảm chất lượng)", flush=True)
     print(f"{tag} nạp model xong sau {time.time() - started:.0f} giây", flush=True)
 
     steps, text_scale, audio_scale, shift_480, shift_720 = PRESETS[job["mode"]]
@@ -134,12 +173,13 @@ def main():
                 color_correction_strength=1.0, extra_args=options)
 
         try:
-            video = generate(offload=False)
+            video = generate(offload=share < 1)
         except torch.cuda.OutOfMemoryError:
             video = None
         if video is None:  # ngoài khối except để giải phóng được bộ nhớ của lần chạy lỗi
             print(f"{tag} thiếu VRAM, thử lại ở chế độ tiết kiệm", flush=True)
-            pipeline.model.cpu()
+            keep_in_vram(pipeline, 0)
+            share = 0
             torch.cuda.empty_cache()
             video = generate(offload=True)
         write_video(video[:, :len(embedding)], Path(item["video"]))
