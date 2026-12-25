@@ -1,0 +1,9 @@
+# Dữ liệu cá nhân và file sinh ra: không bao giờ đưa lên git
+input/*
+!input/noi-dung.txt
+output/
+work/
+logs/
+models/
+third_party/
+__pycache__/

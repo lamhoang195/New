@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plan module video bản tin công nghệ</title>
+<title>Plan module tạo video chạy trên server riêng</title>
 <style>
   :root {
     --bg: #f3f5f7; --surface: #ffffff; --ink: #15212c; --muted: #536372;
@@ -34,8 +34,15 @@
   .pick { margin-top: var(--s3); padding: var(--s2) var(--s3); background: var(--accent-soft); border-radius: 8px; }
   .pick p + p { margin-top: var(--s1); }
 
-  .frame { display: grid; grid-template-columns: 1.35fr 1fr; gap: var(--s4); align-items: center; }
-  .frame svg { width: 100%; height: auto; display: block; border-radius: 8px; }
+  .io { display: grid; grid-template-columns: 1fr auto 1.5fr; gap: var(--s3); align-items: center; }
+  .io svg { width: 100%; height: auto; display: block; border-radius: 8px; }
+  .inputs { display: grid; gap: var(--s2); }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: var(--s2) var(--s3); }
+  .arrow { font-size: 2rem; color: var(--accent); text-align: center; }
+  .moves.cols { grid-template-columns: 1fr 1fr; gap: var(--s2) var(--s4); margin-top: var(--s3); }
+  pre { margin: 0; padding: var(--s2) var(--s3); overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; font: 15px/1.7 Consolas, "Cascadia Mono", monospace; }
+  pre code { font: inherit; }
+
   .moves { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
   .moves li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; }
   .num {
@@ -59,6 +66,14 @@
   thead th { font-size: .9rem; color: var(--muted); font-weight: 600; }
   tr.best td { background: var(--accent-soft); }
 
+  .gap { margin-top: var(--s3) !important; }
+  .gpus th, .gpus td { text-align: center; border-right: 1px solid var(--line); padding: 12px 8px; }
+  .gpus th:first-child { text-align: left; padding-left: var(--s2); white-space: nowrap; color: var(--ink); }
+  .gpus th:last-child, .gpus td:last-child { border-right: 0; }
+  .gpus td { color: var(--muted); }
+  .gpus .busy { background: var(--line); color: var(--ink); }
+  .gpus .use { background: var(--accent); color: var(--surface); font-weight: 700; }
+
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
   ul.plain { margin: 0; padding-left: 1.2rem; }
   ul.plain li + li { margin-top: var(--s1); }
@@ -69,7 +84,8 @@
 
   @media (max-width: 760px) {
     main { padding: var(--s3) var(--s2) var(--s4); }
-    .frame, .two { grid-template-columns: 1fr; gap: var(--s3); }
+    .io, .two, .moves.cols { grid-template-columns: 1fr; gap: var(--s3); }
+    .arrow { transform: rotate(90deg); }
     .steps li { grid-template-columns: 2rem 1fr; }
     .steps li > :last-child { grid-column: 2; }
     section { margin-top: var(--s4); }
@@ -81,137 +97,153 @@
 <main>
 
 <header>
-  <h1>Plan module video bản tin công nghệ</h1>
-  <p class="lead">Từ một bài viết trên web, module tạo ra video 60–90 giây có người dẫn nói tiếng Việt, cử động miệng, mắt, đầu, thân và tay. Người dẫn được dựng từ ảnh của chính bạn.</p>
+  <h1>Plan module tạo video chạy trên server riêng</h1>
+  <p class="lead">Đưa vào nội dung và một ảnh chân dung, module tự trả về video người trong ảnh đọc nội dung đó, có cử động miệng, mắt, đầu, thân và tay. Ảnh và giọng không rời khỏi server.</p>
   <div class="pick">
-    <p><b>Đề xuất:</b> dùng API HeyGen (Avatar 6) để tạo người dẫn, FFmpeg để ghép thành bản tin. Cách này không cần máy có GPU và cho phép mô tả cử chỉ tay bằng câu lệnh.</p>
-    <p>Phần tạo người dẫn được tách riêng, để sau này đổi sang mô hình tự chạy mà không phải sửa các phần khác.</p>
+    <p><b>Đề xuất:</b> VieNeu-TTS tạo giọng trên CPU, InfiniteTalk tạo video trên <b>1 GPU</b> A100 80 GB. Chỉ dùng GPU thứ hai khi cần nhanh hơn hoặc khi model bắt buộc. Không bao giờ chiếm cả 4 GPU đang trống.</p>
   </div>
 </header>
 
 <section>
-  <h2>Video thành phẩm và cách tạo chuyển động</h2>
-  <div class="frame">
-    <svg viewBox="0 0 640 360" role="img" aria-label="Phác thảo khung hình: người dẫn nửa người bên trái, hình minh họa bên phải, tiêu đề phía dưới, nhãn nội dung AI ở góc trên">
-      <rect width="640" height="360" fill="#16324a"/>
-      <rect x="340" y="52" width="264" height="168" rx="6" fill="#24506f"/>
-      <text x="472" y="132" text-anchor="middle" fill="#dbe8f2" font-size="17" font-family="Segoe UI, sans-serif">Ảnh hoặc clip</text>
-      <text x="472" y="155" text-anchor="middle" fill="#dbe8f2" font-size="17" font-family="Segoe UI, sans-serif">minh họa tin</text>
-      <!-- người dẫn -->
-      <path d="M72 300 C72 214 112 190 176 186 C240 190 280 214 280 300 Z" fill="#0d1f2e"/>
-      <path d="M160 186 L176 226 L192 186 Z" fill="#f1f4f6"/>
-      <rect x="162" y="160" width="28" height="32" fill="#cf9f7f"/>
-      <ellipse cx="176" cy="124" rx="36" ry="45" fill="#dfb192"/>
-      <path d="M139 120 C134 70 218 70 213 120 C206 96 192 92 176 92 C160 92 146 96 139 120 Z" fill="#1b1512"/>
-      <ellipse cx="163" cy="122" rx="4" ry="3" fill="#1b1512"/>
-      <ellipse cx="189" cy="122" rx="4" ry="3" fill="#1b1512"/>
-      <ellipse cx="176" cy="148" rx="9" ry="4" fill="#8f3f3a"/>
-      <path d="M92 292 L132 250" stroke="#0a1824" stroke-width="26" stroke-linecap="round"/>
-      <path d="M260 292 L226 246" stroke="#0a1824" stroke-width="26" stroke-linecap="round"/>
-      <ellipse cx="140" cy="240" rx="13" ry="11" fill="#dfb192"/>
-      <ellipse cx="219" cy="234" rx="13" ry="11" fill="#dfb192"/>
-      <!-- tiêu đề -->
-      <rect x="0" y="284" width="640" height="52" fill="#0a5fb4"/>
-      <text x="24" y="317" fill="#ffffff" font-size="20" font-weight="600" font-family="Segoe UI, sans-serif">Tiêu đề tin công nghệ</text>
-      <rect x="0" y="336" width="640" height="24" fill="#0b1a27"/>
-      <text x="24" y="353" fill="#dbe8f2" font-size="13" font-family="Segoe UI, sans-serif">Phụ đề chạy theo lời đọc</text>
-      <!-- nhãn AI -->
-      <rect x="16" y="14" width="156" height="26" rx="4" fill="#ffffff"/>
-      <text x="94" y="32" text-anchor="middle" fill="#15212c" font-size="14" font-weight="600" font-family="Segoe UI, sans-serif">Nội dung tạo bởi AI</text>
-      <!-- số chú thích -->
-      <g font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" text-anchor="middle">
+  <h2>Đầu vào và đầu ra</h2>
+  <div class="io">
+    <div class="inputs">
+      <div class="card"><h3>Nội dung</h3><p>Văn bản tiếng Việt, được đọc đúng nguyên văn.</p></div>
+      <div class="card"><h3>Ảnh chân dung</h3><p>Ảnh nửa người của bạn, thấy rõ hai bàn tay.</p></div>
+    </div>
+    <div class="arrow" aria-hidden="true">→</div>
+    <svg viewBox="0 0 480 300" role="img" aria-label="Video đầu ra: người dẫn nửa người ở giữa khung hình, có nhãn nội dung tạo bởi AI, các số 1 đến 4 chỉ miệng, mắt, thân và tay">
+      <rect width="480" height="300" fill="#16324a"/>
+      <g transform="translate(64 0)">
+        <path d="M72 300 C72 214 112 190 176 186 C240 190 280 214 280 300 Z" fill="#0d1f2e"/>
+        <path d="M160 186 L176 226 L192 186 Z" fill="#f1f4f6"/>
+        <rect x="162" y="160" width="28" height="32" fill="#cf9f7f"/>
+        <ellipse cx="176" cy="124" rx="36" ry="45" fill="#dfb192"/>
+        <path d="M139 120 C134 70 218 70 213 120 C206 96 192 92 176 92 C160 92 146 96 139 120 Z" fill="#1b1512"/>
+        <ellipse cx="163" cy="122" rx="4" ry="3" fill="#1b1512"/>
+        <ellipse cx="189" cy="122" rx="4" ry="3" fill="#1b1512"/>
+        <ellipse cx="176" cy="148" rx="9" ry="4" fill="#8f3f3a"/>
+        <path d="M92 292 L132 250" stroke="#0a1824" stroke-width="26" stroke-linecap="round"/>
+        <path d="M260 292 L226 246" stroke="#0a1824" stroke-width="26" stroke-linecap="round"/>
+        <ellipse cx="140" cy="240" rx="13" ry="11" fill="#dfb192"/>
+        <ellipse cx="219" cy="234" rx="13" ry="11" fill="#dfb192"/>
         <g stroke="#ffffff" stroke-width="1.5">
           <line x1="185" y1="148" x2="236" y2="154"/><line x1="193" y1="121" x2="236" y2="108"/>
           <line x1="96" y1="226" x2="62" y2="196"/><line x1="232" y1="234" x2="296" y2="236"/>
         </g>
         <g fill="#c8322b"><circle cx="247" cy="156" r="12"/><circle cx="247" cy="104" r="12"/><circle cx="54" cy="188" r="12"/><circle cx="306" cy="236" r="12"/></g>
-        <g fill="#ffffff"><text x="247" y="161">1</text><text x="247" y="109">2</text><text x="54" y="193">3</text><text x="306" y="241">4</text></g>
+        <g fill="#ffffff" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" text-anchor="middle"><text x="247" y="161">1</text><text x="247" y="109">2</text><text x="54" y="193">3</text><text x="306" y="241">4</text></g>
       </g>
+      <rect x="14" y="14" width="156" height="26" rx="4" fill="#ffffff"/>
+      <text x="92" y="32" text-anchor="middle" fill="#15212c" font-size="14" font-weight="600" font-family="Segoe UI, sans-serif">Nội dung tạo bởi AI</text>
     </svg>
-    <ol class="moves">
-      <li><span class="num">1</span><div><h3>Miệng</h3><p>Khớp theo file giọng đọc. Giọng càng rõ, khẩu hình càng chuẩn.</p></div></li>
-      <li><span class="num">2</span><div><h3>Mắt và nét mặt</h3><p>Mô hình tự tạo chớp mắt, ánh nhìn và biểu cảm theo giọng.</p></div></li>
-      <li><span class="num">3</span><div><h3>Đầu và thân</h3><p>Gật nhẹ, nghiêng nhẹ. Cần ảnh nửa người, không dùng ảnh thẻ.</p></div></li>
-      <li><span class="num">4</span><div><h3>Tay</h3><p>Điều khiển bằng <code>motion_prompt</code>, ví dụ "mở lòng bàn tay khi nêu ý chính". Ảnh gốc phải thấy rõ hai bàn tay.</p></div></li>
-    </ol>
   </div>
-</section>
-
-<section>
-  <h2>Luồng xử lý</h2>
-  <ol class="steps">
-    <li><span class="n">1</span><b>Lấy tin</b><span>Biên tập viên chọn bài trên trang quản trị. Module nhận tiêu đề, nội dung, ảnh và nguồn.</span></li>
-    <li><span class="n">2</span><b>Viết lời dẫn</b><span>AI rút gọn bài thành khoảng 200–300 từ văn nói, kèm gợi ý cử chỉ và hình minh họa cho từng đoạn.</span></li>
-    <li><span class="n">3</span><b>Người duyệt</b><span>Biên tập viên sửa và duyệt lời dẫn trước khi tốn tiền tạo video.</span></li>
-    <li><span class="n">4</span><b>Tạo giọng</b><span>Chuyển lời dẫn thành giọng tiếng Việt: giọng bạn đã nhân bản hoặc giọng có sẵn. Có từ điển cách đọc tên riêng, thuật ngữ.</span></li>
-    <li><span class="n">5</span><b>Tạo người dẫn</b><span>Gửi ảnh, giọng và mô tả cử chỉ sang API. Webhook báo về khi video xong.</span></li>
-    <li><span class="n">6</span><b>Ghép bản tin</b><span>FFmpeg ghép nền trường quay, hình minh họa, tiêu đề, phụ đề, nhạc và nhãn AI.</span></li>
-    <li><span class="n">7</span><b>Xuất bản</b><span>Xem lại lần cuối, lưu video lên kho lưu trữ rồi gắn vào bài viết.</span></li>
+  <ol class="moves cols">
+    <li><span class="num">1</span><div><h3>Miệng</h3><p>Model khớp khẩu hình theo giọng đọc.</p></div></li>
+    <li><span class="num">2</span><div><h3>Mắt và nét mặt</h3><p>Model tự tạo chớp mắt, ánh nhìn, biểu cảm.</p></div></li>
+    <li><span class="num">3</span><div><h3>Đầu và thân</h3><p>Gật nhẹ, nghiêng nhẹ theo nhịp nói.</p></div></li>
+    <li><span class="num">4</span><div><h3>Tay</h3><p>Theo mô tả cử chỉ cài sẵn. Đây là phần khó nhất, cần thử sớm.</p></div></li>
   </ol>
-  <p class="note">Tạo video mất thời gian nên các bước 4–6 chạy nền qua hàng đợi. Mỗi video có trạng thái riêng và có thể chạy lại từ bước bị lỗi.</p>
 </section>
 
 <section>
-  <h2>Chọn công nghệ tạo người dẫn</h2>
+  <h2>Module tự làm gì</h2>
+  <ol class="steps">
+    <li><span class="n">1</span><b>Kiểm tra đầu vào</b><span>Nội dung không trống, ảnh đọc được và đủ lớn. Cảnh báo khi không thấy mặt, có nhiều mặt hoặc có thể không thấy tay. <b>0 GPU.</b></span></li>
+    <li><span class="n">2</span><b>Tạo giọng đọc</b><span>VieNeu-TTS đọc nguyên văn nội dung, cắt thành các đoạn dưới 40 giây tại chỗ ngắt câu. <b>0 GPU,</b> chạy bằng CPU.</span></li>
+    <li><span class="n">3</span><b>Xin GPU</b><span>Tìm đúng số GPU trống cần dùng và giữ chỗ. Chưa đủ thì xếp hàng chờ.</span></li>
+    <li><span class="n">4</span><b>Tạo video</b><span>InfiniteTalk tạo từng đoạn từ ảnh gốc, giọng và mô tả cử chỉ. <b>1 GPU,</b> xong thì trả GPU ngay.</span></li>
+    <li><span class="n">5</span><b>Hoàn thiện</b><span>FFmpeg nối các đoạn, gắn nhãn "Nội dung tạo bởi AI", xuất MP4. <b>0 GPU.</b></span></li>
+  </ol>
+  <p class="note">Chia đoạn vì InfiniteTalk mặc định tối đa 40 giây mỗi lần chạy, và màu dễ lệch khi tạo quá 1 phút từ một ảnh.</p>
+</section>
+
+<section>
+  <h2>Cấp phát GPU</h2>
   <div class="scroll">
-    <table>
-      <thead><tr><th>Phương án</th><th>Cử động</th><th>Yêu cầu</th><th>Khi nào chọn</th></tr></thead>
+    <table class="gpus">
+      <thead><tr><th>GPU</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr></thead>
       <tbody>
-        <tr class="best"><td><b>HeyGen API</b><br>Đề xuất</td><td>Cả nửa người. Avatar 6 nhận mô tả cử chỉ tay, xuất từ 1080p.</td><td>Trả tiền theo phút, không cần GPU.</td><td>Cần chạy sớm, ưu tiên chất lượng ổn định.</td></tr>
-        <tr><td><b>InfiniteTalk</b><br>Mã nguồn mở, Apache 2.0</td><td>Môi, đầu, thân, nét mặt. Từ một ảnh cho kết quả tốt tới khoảng 1 phút.</td><td>Máy chủ GPU mạnh (mô hình nền 14B), 480p hoặc 720p.</td><td>Số lượng video lớn hoặc không muốn gửi ảnh ra ngoài.</td></tr>
-        <tr><td><b>EchoMimicV3</b><br>Mã nguồn mở, Apache 2.0</td><td>Mặt và nửa người.</td><td>GPU từ 12 GB VRAM, tối đa 768×768 với bản Flash.</td><td>Thử nghiệm tự chạy với chi phí thấp.</td></tr>
+        <tr><th>Hiện tại</th><td>Trống</td><td>Trống</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td>Trống</td><td>Trống</td></tr>
+        <tr><th>Việc cần 1 GPU</th><td class="use">Dùng</td><td>Trống</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td>Trống</td><td>Trống</td></tr>
+        <tr><th>Việc cần 2 GPU</th><td class="use">Dùng</td><td class="use">Dùng</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td class="busy">Bận</td><td>Trống</td><td>Trống</td></tr>
       </tbody>
     </table>
   </div>
-  <p class="note"><b>Chi phí tham khảo:</b> Avatar IV qua API là 2,31 USD/phút với avatar từ ảnh, tức khoảng 3,5 USD cho video 90 giây. Chưa tìm được giá công khai của Avatar 6, cần xem trong tài khoản HeyGen trước khi chốt ngân sách.</p>
+  <ul class="plain gap">
+    <li><b>Khai báo trước:</b> mỗi việc ghi rõ cần 1 hay 2 GPU, mặc định là 1. Toàn module bị giới hạn tối đa 2.</li>
+    <li><b>Chỉ lấy GPU thật sự trống:</b> không có tiến trình nào và VRAM đang dùng dưới 1 GB. Kiểm tra lại ngay trước khi chạy vì server có người dùng chung.</li>
+    <li><b>Giữ chỗ:</b> mỗi GPU có một file khóa, để hai việc của module không lấy trùng.</li>
+    <li><b>Che các GPU còn lại:</b> tiến trình chỉ nhìn thấy GPU được cấp nên không thể lan sang GPU khác.</li>
+    <li><b>Trả ngay:</b> hết hàng đợi thì tắt tiến trình để giải phóng VRAM. Còn việc thì giữ model để khỏi nạp lại.</li>
+  </ul>
+  <pre class="gap"><code># Cần 1 GPU, module chọn được GPU 0
+CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 \
+  python generate_infinitetalk.py --size infinitetalk-720 ...
+
+# Cần nhanh hơn: 2 đoạn chạy song song, mỗi đoạn 1 GPU
+CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=0 python generate_infinitetalk.py ... &amp;
+CUDA_DEVICE_ORDER=PCI_BUS_ID CUDA_VISIBLE_DEVICES=1 python generate_infinitetalk.py ... &amp;</code></pre>
+  <p class="note"><code>PCI_BUS_ID</code> giúp số GPU trong chương trình khớp với số trong <code>nvidia-smi</code>. Chạy song song từng đoạn đơn giản hơn chia một đoạn cho nhiều GPU, vì các GPU không phải trao đổi dữ liệu với nhau.</p>
+</section>
+
+<section>
+  <h2>Chọn model</h2>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Model</th><th>GPU</th><th>Điểm mạnh</th><th>Điểm cần thử</th></tr></thead>
+      <tbody>
+        <tr class="best"><td><b>InfiniteTalk</b><br>Dùng trước, Apache 2.0</td><td><b>1</b></td><td>Có lệnh chạy 1 GPU, 480p và 720p. Đồng bộ môi, đầu, thân, nét mặt. Có chế độ 4 bước để chạy nhanh.</td><td>Khẩu hình tiếng Việt và cử động tay theo mô tả.</td></tr>
+        <tr><td><b>LongCat-Video-Avatar 1.6</b><br>Dự phòng, MIT</td><td><b>2</b></td><td>Mới hơn (11/2026), chạy 8 bước, 480p và 720p, mô tả được hành động, hỗ trợ video dài.</td><td>Tài liệu chỉ có lệnh cho 2 GPU, chưa rõ chạy được trên 1.</td></tr>
+        <tr><td><b>EchoMimicV3 Flash</b><br>Bản nhẹ, Apache 2.0</td><td><b>1</b></td><td>Chỉ cần 12 GB VRAM, 8 bước.</td><td>Tối đa 768×768, model nhỏ hơn nhiều (1.3B).</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="note"><b>Giọng đọc:</b> VieNeu-TTS v3 Turbo, Apache 2.0, có 25 giọng sẵn, âm thanh 48 kHz, tác giả cho phép dùng thương mại.</p>
+</section>
+
+<section>
+  <h2>Cách gọi module</h2>
+  <pre><code>POST /videos          content, portrait    →  id
+GET  /videos/{id}     status, video_url    →  chờ GPU | đang tạo | xong | lỗi</code></pre>
 </section>
 
 <section>
   <h2>Các giai đoạn triển khai</h2>
   <ol class="steps">
-    <li><span class="n">1</span><b>Thử nghiệm</b><span>Tạo thủ công 3 video 30 giây từ ảnh và giọng của bạn. <b>Đạt khi:</b> khẩu hình tiếng Việt khớp, bàn tay không bị méo, gương mặt vẫn giống bạn, tách được nền để ghép trường quay.</span></li>
-    <li><span class="n">2</span><b>Bản chạy được</b><span>Tự động từ lời dẫn đã duyệt đến video hoàn chỉnh, với một mẫu trường quay. <b>Đạt khi:</b> nhập một bài, nhận được một MP4 đúng mẫu.</span></li>
-    <li><span class="n">3</span><b>Gắn vào web</b><span>Nút tạo video trong trang quản trị, màn hình duyệt, trạng thái và lịch sử. <b>Đạt khi:</b> biên tập viên tự làm được từ đầu đến cuối.</span></li>
-    <li><span class="n">4</span><b>Vận hành</b><span>Chạy lại khi lỗi, giới hạn chi tiêu theo ngày, thêm bản dọc 9:16. <b>Đạt khi:</b> chạy ổn định với số tin thực tế mỗi ngày.</span></li>
+    <li><span class="n">1</span><b>Chuẩn bị server</b><span>Kiểm tra dung lượng đĩa, tạo môi trường conda <code>new</code> (Python 3.10), chạy <code>bash run.sh --test</code>. <b>Đạt khi:</b> chạy được ví dụ mẫu trên đúng 1 GPU.</span></li>
+    <li><span class="n">2</span><b>Thử chất lượng</b><span>Tạo video 30 giây từ ảnh của bạn, so bản 4 bước với 40 bước, ghi lại thời gian và VRAM. <b>Đạt khi:</b> khẩu hình khớp, tay không méo, mặt vẫn giống. Không đạt thì thử LongCat với 2 GPU.</span></li>
+    <li><span class="n">3</span><b>Làm module</b><span>Ghép năm bước, bộ cấp GPU, hàng đợi và API. <b>Đạt khi:</b> đưa nội dung và ảnh vào là có MP4, <code>nvidia-smi</code> cho thấy chỉ đúng số GPU đã khai báo được dùng.</span></li>
+    <li><span class="n">4</span><b>Gắn vào web</b><span>Trang tin gọi API và hiển thị video. <b>Đạt khi:</b> tạo được video cho một bài thật.</span></li>
   </ol>
 </section>
 
 <section class="two">
   <div>
-    <h2>Bạn cần chuẩn bị</h2>
+    <h2>Yêu cầu bắt buộc</h2>
     <ul class="plain">
-      <li><b>Ảnh:</b> nửa người, nhìn thẳng, thấy hai bàn tay, đủ sáng, nền đơn giản, từ 1080p trở lên.</li>
-      <li><b>Nhiều ảnh dự phòng:</b> 3–5 ảnh khác tư thế tay để chọn ảnh cho kết quả tốt nhất.</li>
-      <li><b>Giọng:</b> bản thu vài phút, phòng yên tĩnh, đọc kiểu bản tin.</li>
-      <li><b>Nhận diện:</b> logo, màu, font và nền trường quay của trang web.</li>
+      <li><b>Nhãn AI:</b> luôn gắn tự động. Luật Trí tuệ nhân tạo (134/2025/QH15) có hiệu lực từ 1/3/2026; cần đối chiếu văn bản gốc.</li>
+      <li><b>Quyền dùng ảnh:</b> chỉ nhận ảnh của người đã đồng ý, chỉ tài khoản được cấp quyền mới gọi được module.</li>
+      <li><b>Dùng chung server:</b> không động vào tiến trình của người khác.</li>
     </ul>
   </div>
   <div>
-    <h2>Yêu cầu bắt buộc</h2>
+    <h2>Cần chốt</h2>
     <ul class="plain">
-      <li><b>Gắn nhãn AI:</b> Luật Trí tuệ nhân tạo (134/2025/QH15) có hiệu lực từ 1/3/2026 và yêu cầu nhận diện nội dung AI. Cần đối chiếu văn bản gốc trước khi phát hành.</li>
-      <li><b>Văn bản đồng ý:</b> ghi rõ trang web được dùng ảnh và giọng của bạn đến đâu, và xử lý thế nào khi bạn nghỉ việc.</li>
-      <li><b>Khóa quyền dùng:</b> chỉ người được cấp quyền mới tạo được video bằng gương mặt bạn, có lưu lịch sử.</li>
-      <li><b>Đúng nguồn:</b> mọi lời dẫn có người duyệt và ghi nguồn tin.</li>
+      <li>Bạn được phép dùng những GPU nào, có khung giờ không?</li>
+      <li>Server còn bao nhiêu dung lượng đĩa, có tải được từ Hugging Face không?</li>
+      <li>Trang web có gọi được tới server này không?</li>
+      <li>Mỗi ngày cần bao nhiêu video?</li>
     </ul>
   </div>
-</section>
-
-<section>
-  <h2>Cần chốt trước khi bắt đầu</h2>
-  <ul class="plain">
-    <li>Trang web đang dùng công nghệ gì (ngôn ngữ, CMS, máy chủ)?</li>
-    <li>Mỗi ngày cần bao nhiêu video, ngân sách mỗi tháng bao nhiêu?</li>
-    <li>Có được gửi ảnh và giọng của bạn sang dịch vụ nước ngoài không? Nếu không, phải chọn phương án tự chạy trên GPU.</li>
-    <li>Dùng giọng của bạn hay giọng có sẵn?</li>
-  </ul>
 </section>
 
 <footer>
   Nguồn tham khảo, tra ngày 25/12/2026:
   <ul>
-    <li><a href="https://developers.heygen.com/docs/models/avatar-6">HeyGen: Avatar 6</a>, <a href="https://developers.heygen.com/docs/webhooks">webhook</a>, <a href="https://help.heygen.com/en/articles/11269603-heygen-avatar-iv-complete-guide">giá Avatar IV</a></li>
-    <li><a href="https://github.com/MeiGen-AI/InfiniteTalk">InfiniteTalk</a>, <a href="https://github.com/antgroup/echomimic_v3">EchoMimicV3</a></li>
+    <li><a href="https://github.com/MeiGen-AI/InfiniteTalk">InfiniteTalk</a>, <a href="https://huggingface.co/meituan-longcat/LongCat-Video-Avatar-1.6">LongCat-Video-Avatar 1.6</a>, <a href="https://github.com/antgroup/echomimic_v3">EchoMimicV3</a></li>
+    <li><a href="https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo">VieNeu-TTS v3 Turbo</a></li>
+    <li><a href="https://docs.nvidia.com/cuda/cuda-programming-guide/05-appendices/environment-variables.html">NVIDIA: biến môi trường CUDA</a></li>
     <li><a href="https://baolamdong.vn/luat-tri-tue-nhan-tao-2025-bat-buoc-gan-nhan-noi-dung-do-ai-tao-ra-tu-thang-32026-427428.html">Báo Lâm Đồng: gắn nhãn nội dung AI từ tháng 3/2026</a></li>
   </ul>
 </footer>

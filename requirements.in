@@ -1,0 +1,31 @@
+# InfiniteTalk (chỉ những gói worker thật sự dùng)
+setuptools==80.9.0  # optimum-quanto cần; uv không tự ghi vào file khóa
+torch==2.4.1
+torchvision==0.19.1
+xformers==0.0.28
+transformers==4.49.0
+diffusers==0.33.1
+accelerate==1.6.0
+xfuser==0.4.1
+optimum-quanto==0.2.6
+numpy<2
+opencv-python-headless<4.12
+decord
+imageio
+imageio-ffmpeg
+scikit-image
+pyloudnorm
+librosa
+soundfile
+easydict
+einops
+ftfy
+regex
+loguru
+tqdm
+sentencepiece
+safetensors
+huggingface_hub<1.0
+Pillow
+# Giọng đọc tiếng Việt
+vieneu==3.9.1

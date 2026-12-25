@@ -1,0 +1,5 @@
+Xin chào quý vị và các bạn. Đây là bản tin công nghệ hôm nay.
+
+Video này được tạo tự động từ một đoạn văn bản và một bức ảnh chân dung. Giọng đọc, khẩu hình và cử động tay đều do trí tuệ nhân tạo tạo ra.
+
+Để làm bản tin của riêng mình, bạn hãy thay nội dung trong tệp này rồi chạy lại chương trình. Cảm ơn quý vị đã theo dõi.

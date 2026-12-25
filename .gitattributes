@@ -1,0 +1,3 @@
+# Script chạy trên Linux nên phải giữ xuống dòng kiểu LF
+* text=auto eol=lf
+*.png binary
